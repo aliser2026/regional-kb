@@ -254,7 +254,7 @@ function openEntry(id){
   const filesBox = $("#mFiles");
   if(e.files && e.files.length){
     filesBox.innerHTML = "<strong>附件：</strong><br>" + e.files.map(f=>{
-      if(f.approved && !f.missing) return `<a href="./files/${esc(f.name)}" target="_blank">${esc(f.name)}</a>`;
+      if(f.approved && !f.missing) return `<a href="./files/${esc(f.name)}" target="_blank" onclick="reportDl(${JSON.stringify(f.name)})">${esc(f.name)}</a>`;
       if(f.missing) return `<span style="color:#b45309">${esc(f.name)}（缺失）</span>`;
       return `<span style="color:#6b7280">${esc(f.name)}（未开放下载）</span>`;
     }).join("");
@@ -276,6 +276,28 @@ $("#chips").addEventListener("click", e=>{
 $("#closeBtn").addEventListener("click", closeModal);
 $("#mask").addEventListener("click", e=>{if(e.target.id==="mask") closeModal();});
 document.addEventListener("keydown", e=>{if(e.key==="Escape") closeModal();});
+
+
+/* KB_AUDIT_START */
+const AUDIT_BASE = "https://kb-audit.281907769.workers.dev";
+function kbReport(path, payload){
+  try{
+    fetch(AUDIT_BASE + path, {
+      method:"POST", keepalive:true,
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(payload)
+    }).catch(()=>{});
+  }catch(e){}
+}
+function reportLogin(u){
+  if(!u) return;
+  kbReport("/api/login", { name:u.name||"", tag:u.tag||"" });
+}
+function reportDl(file){
+  if(!currentUser) return;
+  kbReport("/api/download", { name:currentUser.name||"", file:file||"" });
+}
+/* KB_AUDIT_END */
 
 // —— 一人一码解锁 + 身份识别 + 追溯水印 ——
 const LOCK_KEY = "kb_pass_cache";
@@ -347,6 +369,7 @@ function tryUnlock(pass){
   sessionStorage.setItem(LOCK_KEY, pass);
   $("#lock").classList.add("hidden");
   showWatermark(r.user);
+  reportLogin(r.user);
   refresh();
   return true;
 }

@@ -38,6 +38,7 @@
   .badge.b5{background:#ecfeff;color:#0e7490}
   .badge.b6{background:#ffe9ec;color:#be123c}
   .badge.b7{background:#eef2ff;color:#4338ca}
+  .badge.b8{background:#f0fdf4;color:#15803d}
   .card h3{margin:0;font-size:16px;font-weight:600}
   .card .sum{color:var(--sub);font-size:13px;margin:6px 0 0}
   .tags{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
@@ -94,7 +95,7 @@
 
 <header>
   <h1>辽陕区域知识库 · 检索中心</h1>
-  <p class="sub">政策发文 · 活动SOP · 问题对策 · AI技能 · 案例分享。新人遇卡点，直接把问题打出来搜。（纯静态站，可部署到 GitHub Pages）</p>
+  <p class="sub">政策发文 · 活动SOP · 问题对策 · AI技能 · 案例分享 · 入校PPT。新人遇卡点，直接把问题打出来搜。（纯静态站，可部署到 GitHub Pages）</p>
 </header>
 
 <div class="wrap">
@@ -111,6 +112,7 @@
     <button data-cat="案例分享">案例分享</button>
     <button data-cat="全国数独">全国数独</button>
     <button data-cat="产品手册">产品手册</button>
+    <button data-cat="入校PPT">入校PPT</button>
   </div>
 
   <div class="answer hidden" id="answer"></div>
@@ -146,6 +148,7 @@ function badgeClass(cat){
   if(cat==="案例分享") return "b5";
   if(cat==="全国数独") return "b6";
   if(cat==="产品手册") return "b7";
+  if(cat==="入校PPT") return "b8";
   return "b3";
 }
 

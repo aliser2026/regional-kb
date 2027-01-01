@@ -43,6 +43,16 @@
   .card .sum{color:var(--sub);font-size:13px;margin:6px 0 0}
   .tags{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
   .tags span{font-size:12px;background:var(--tag);color:#475569;padding:2px 8px;border-radius:6px}
+  .card .prev{color:#64748b;font-size:12px;line-height:1.5;margin-top:6px;display:-webkit-box;
+    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+  .pv{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0 16px}
+  .pv .pv-h{font-size:13px;font-weight:600;color:#334155;margin-bottom:8px}
+  .pv .pv-b{display:flex;gap:14px;align-items:flex-start}
+  .pv .pv-img{flex:0 0 160px;max-width:160px}
+  .pv .pv-img img{width:160px;max-height:210px;object-fit:contain;background:#fff;border:1px solid var(--line);
+    border-radius:6px;cursor:zoom-in;display:block}
+  .pv .pv-txt{flex:1;min-width:0;font-size:12.5px;line-height:1.65;color:#475569;white-space:pre-wrap;
+    max-height:210px;overflow:auto;word-break:break-word}
   .empty{text-align:center;color:var(--sub);padding:40px 0}
   .mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;
     padding:40px 16px;overflow:auto;z-index:50}
@@ -217,6 +227,7 @@ function renderList(entries){
       <div class="top"><span class="badge ${badgeClass(e.category)}">${esc(e.category)}</span>
       <h3>${esc(e.title)}</h3></div>
       ${e.summary?`<div class="sum">${esc(e.summary)}</div>`:""}
+      ${e.preview_text?`<div class="prev">${esc(e.preview_text.replace(/\s+/g," ").slice(0,120))}</div>`:""}
       ${tags?`<div class="tags">${tags}</div>`:""}
     </div>`;
   }).join("");
@@ -253,7 +264,14 @@ function openEntry(id){
   if(!e) return;
   $("#mTitle").textContent = e.title||"";
   $("#mMeta").textContent = (e.category||"") + (e.tags&&e.tags.length?(" · 标签："+e.tags.join("、")):"");
-  $("#mBody").innerHTML = e.html||"";
+  let pv = "";
+  if(e.preview_img || (e.preview_text && !e.preview_from_html)){
+    pv = `<div class="pv"><div class="pv-h">内容预览${e.preview_pages?(" · 共 "+e.preview_pages+" 页"):""}（点击图片看大图）</div><div class="pv-b">`
+      + (e.preview_img?`<div class="pv-img"><a href="./${esc(e.preview_img)}" target="_blank"><img src="./${esc(e.preview_img)}" alt="内容预览"></a></div>`:"")
+      + (e.preview_text?`<div class="pv-txt">${esc(e.preview_text)}</div>`:"")
+      + `</div></div>`;
+  }
+  $("#mBody").innerHTML = pv + (e.html||"");
   const filesBox = $("#mFiles");
   if(e.files && e.files.length){
     filesBox.innerHTML = "<strong>附件：</strong><br>" + e.files.map(f=>{

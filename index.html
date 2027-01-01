@@ -46,13 +46,37 @@
   .card .prev{color:#64748b;font-size:12px;line-height:1.5;margin-top:6px;display:-webkit-box;
     -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
   .pv{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0 16px}
-  .pv .pv-h{font-size:13px;font-weight:600;color:#334155;margin-bottom:8px}
+  .pv .pv-h{font-size:13px;font-weight:600;color:#334155;margin-bottom:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .pv .pv-btn{border:none;background:var(--brand);color:#fff;font-size:12px;font-weight:600;padding:5px 12px;
+    border-radius:7px;cursor:pointer}
+  .pv .pv-btn:hover{background:#265fd0}
   .pv .pv-b{display:flex;gap:14px;align-items:flex-start}
   .pv .pv-img{flex:0 0 160px;max-width:160px}
   .pv .pv-img img{width:160px;max-height:210px;object-fit:contain;background:#fff;border:1px solid var(--line);
     border-radius:6px;cursor:zoom-in;display:block}
   .pv .pv-txt{flex:1;min-width:0;font-size:12.5px;line-height:1.65;color:#475569;white-space:pre-wrap;
     max-height:210px;overflow:auto;word-break:break-word}
+  /* —— 全文件阅读器 —— */
+  #reader{position:fixed;inset:0;background:rgba(15,23,42,.78);z-index:80;display:none;flex-direction:column}
+  #reader.show{display:flex}
+  .rd-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;padding:12px 18px;
+    border-bottom:1px solid var(--line)}
+  .rd-bar .rd-title{font-size:15px;font-weight:700;margin-right:auto;max-width:46vw;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .rd-bar button,.rd-bar a,.rd-bar select{border:1px solid var(--line);background:#f8fafc;color:#1f2937;
+    padding:6px 12px;border-radius:7px;font-size:13px;cursor:pointer;text-decoration:none;font-family:inherit}
+  .rd-bar button:hover,.rd-bar a:hover{background:var(--brand-soft);border-color:var(--brand)}
+  .rd-bar button:disabled{opacity:.4;cursor:not-allowed}
+  .rd-bar .rd-pos{font-size:13px;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .rd-stage{flex:1;overflow:auto;padding:22px 16px 60px;display:flex;flex-direction:column;align-items:center;gap:14px}
+  .rd-page{background:#fff;border-radius:12px;padding:18px;max-width:960px;width:100%;
+    box-shadow:0 8px 30px rgba(0,0,0,.2)}
+  .rd-page .rd-pno{font-size:12px;color:var(--sub);margin-bottom:10px;font-weight:600}
+  .rd-page img{max-width:100%;height:auto;display:block;margin:0 auto 10px;border:1px solid var(--line);
+    border-radius:6px;background:#fff}
+  .rd-page .rd-txt{white-space:pre-wrap;font-size:14px;line-height:1.85;color:#334155;word-break:break-word;
+    margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+  .rd-empty{color:#cbd5e1;font-size:14px;padding:40px}
   .empty{text-align:center;color:var(--sub);padding:40px 0}
   .mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;
     padding:40px 16px;overflow:auto;z-index:50}
@@ -137,6 +161,19 @@
     <div class="body" id="mBody"></div>
     <div class="files" id="mFiles"></div>
   </div>
+</div>
+
+<div id="reader">
+  <div class="rd-bar">
+    <span class="rd-title" id="rdTitle"></span>
+    <select id="rdDoc" style="display:none"></select>
+    <button id="rdPrev">← 上一页</button>
+    <span class="rd-pos" id="rdPos"></span>
+    <button id="rdNext">下一页 →</button>
+    <a id="rdFile" href="#" target="_blank" style="display:none">下载原文件</a>
+    <button id="rdClose">关闭 ×</button>
+  </div>
+  <div class="rd-stage" id="rdStage"></div>
 </div>
 
 <footer>
@@ -265,9 +302,18 @@ function openEntry(id){
   $("#mTitle").textContent = e.title||"";
   $("#mMeta").textContent = (e.category||"") + (e.tags&&e.tags.length?(" · 标签："+e.tags.join("、")):"");
   let pv = "";
-  if(e.preview_img || (e.preview_text && !e.preview_from_html)){
-    pv = `<div class="pv"><div class="pv-h">内容预览${e.preview_pages?(" · 共 "+e.preview_pages+" 页"):""}（点击图片看大图）</div><div class="pv-b">`
-      + (e.preview_img?`<div class="pv-img"><a href="./${esc(e.preview_img)}" target="_blank"><img src="./${esc(e.preview_img)}" alt="内容预览"></a></div>`:"")
+  if(e.preview_img || (e.preview_text && !e.preview_from_html) || e.preview_full){
+    const btn = e.preview_full
+      ? `<button class="pv-btn" onclick="openReader('${esc(e.preview_full)}','${esc(e.title||"").replace(/'/g,"\\'")}')">📖 查看全文 / 全部页面</button>`
+      : "";
+    pv = `<div class="pv"><div class="pv-h">内容预览${e.preview_pages?(" · 共 "+e.preview_pages+" 页"):""}`
+      + (e.preview_full?"（点击缩略图或按钮可逐页查看完整内容）":"（点击图片看大图）")
+      + btn + `</div><div class="pv-b">`
+      + (e.preview_img
+          ? `<div class="pv-img">${e.preview_full
+              ? `<a href="javascript:void(0)" onclick="openReader('${esc(e.preview_full)}','${esc(e.title||"").replace(/'/g,"\\'")}')"><img src="./${esc(e.preview_img)}" alt="内容预览"></a>`
+              : `<a href="./${esc(e.preview_img)}" target="_blank"><img src="./${esc(e.preview_img)}" alt="内容预览"></a>`}</div>`
+          : "")
       + (e.preview_text?`<div class="pv-txt">${esc(e.preview_text)}</div>`:"")
       + `</div></div>`;
   }
@@ -286,6 +332,101 @@ function openEntry(id){
 }
 function closeModal(){$("#mask").classList.remove("show");}
 
+// —— 全文件逐页阅读器 ——
+let RD = {data:null, di:0, pi:0, title:"", loading:false};
+async function openReader(path, title){
+  if(!path) return;
+  if(RD.loading) return;
+  RD.loading = true;
+  try{
+    const r = await fetch("./" + path, {cache:"no-store"});
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    RD.data = await r.json();
+    RD.di = 0; RD.pi = 0; RD.title = title || RD.data.title || "";
+    $("#rdTitle").textContent = RD.title;
+    const sel = $("#rdDoc");
+    const docs = RD.data.docs || [];
+    if(docs.length > 1){
+      sel.style.display = "";
+      sel.innerHTML = docs.map((d,i)=>`<option value="${i}">${esc(d.name||("文件"+(i+1)))}</option>`).join("");
+    }else{
+      sel.style.display = "none";
+      sel.innerHTML = "";
+    }
+    if(docs.length === 1 && docs[0].file){
+      const a = $("#rdFile");
+      a.style.display = "";
+      a.href = "./" + docs[0].file;
+      a.setAttribute("onclick", "reportDl(" + JSON.stringify(docs[0].file.replace(/^files\//,"")) + ")");
+    }else{
+      $("#rdFile").style.display = "none";
+    }
+    $("#reader").classList.add("show");
+    renderReader();
+  }catch(err){
+    alert("全文预览加载失败：" + err.message + "，请下载原文件查看");
+  }finally{
+    RD.loading = false;
+  }
+}
+function closeReader(){$("#reader").classList.remove("show");}
+function renderReader(){
+  const docs = RD.data && RD.data.docs || [];
+  const doc = docs[RD.di];
+  if(!doc){ $("#rdStage").innerHTML = `<div class="rd-empty">暂无可预览内容</div>`; return; }
+  if(RD.di === 0 && docs.length === 1 && doc.file){
+    const a = $("#rdFile");
+    a.style.display = "";
+    a.href = "./" + doc.file;
+    a.setAttribute("onclick", "reportDl(" + JSON.stringify(doc.file.replace(/^files\//,"")) + ")");
+  }
+  const pages = doc.pages || [];
+  if(RD.pi >= pages.length) RD.pi = Math.max(0, pages.length - 1);
+  const p = pages[RD.pi] || {};
+  let h = `<div class="rd-page"><div class="rd-pno">${doc.name ? esc(doc.name) + " · " : ""}第 ${RD.pi+1} / ${pages.length} 页</div>`;
+  for(const src of (p.imgs || [])){
+    h += `<a href="./${esc(src)}" target="_blank" title="点击打开大图"><img src="./${esc(src)}" alt="第 ${RD.pi+1} 页"></a>`;
+  }
+  if(p.text){
+    h += `<div class="rd-txt">${esc(p.text)}</div>`;
+  }
+  if(!(p.imgs && p.imgs.length) && !p.text){
+    h += `<div class="rd-txt" style="color:#94a3b8">本页无可提取文本或配图，请下载原文件查看。</div>`;
+  }
+  h += `</div>`;
+  const stage = $("#rdStage");
+  stage.innerHTML = h;
+  stage.scrollTop = 0;
+  $("#rdPos").textContent = `第 ${RD.pi+1} / ${pages.length} 页` + (docs.length>1?` · 文件 ${RD.di+1}/${docs.length}`:"");
+  $("#rdPrev").disabled = RD.pi <= 0;
+  $("#rdNext").disabled = RD.pi >= pages.length - 1;
+  // 预加载前后页图片
+  [-1,1].forEach(d=>{
+    const q = pages[RD.pi+d];
+    if(q && q.imgs) q.imgs.forEach(src=>{ const im=new Image(); im.src="./"+src; });
+  });
+}
+function rdStep(n){
+  const docs = RD.data && RD.data.docs || [];
+  const doc = docs[RD.di];
+  if(!doc) return;
+  const pages = doc.pages || [];
+  const next = RD.pi + n;
+  if(next >= 0 && next < pages.length){
+    RD.pi = next;
+    renderReader();
+  }else if(n > 0 && RD.di < docs.length - 1){
+    RD.di++; RD.pi = 0; renderReader();
+  }else if(n < 0 && RD.di > 0){
+    RD.di--; RD.pi = (docs[RD.di].pages||[]).length - 1; renderReader();
+  }
+}
+$("#rdPrev").addEventListener("click", ()=>rdStep(-1));
+$("#rdNext").addEventListener("click", ()=>rdStep(1));
+$("#rdClose").addEventListener("click", closeReader);
+$("#rdDoc").addEventListener("change", e=>{ RD.di = +e.target.value; RD.pi = 0; renderReader(); });
+$("#reader").addEventListener("click", e=>{if(e.target.id==="reader") closeReader();});
+
 $("#q").addEventListener("input", onInput);
 $("#chips").addEventListener("click", e=>{
   if(e.target.tagName!=="BUTTON") return;
@@ -296,7 +437,15 @@ $("#chips").addEventListener("click", e=>{
 });
 $("#closeBtn").addEventListener("click", closeModal);
 $("#mask").addEventListener("click", e=>{if(e.target.id==="mask") closeModal();});
-document.addEventListener("keydown", e=>{if(e.key==="Escape") closeModal();});
+document.addEventListener("keydown", e=>{
+  if(e.key==="Escape"){
+    if($("#reader").classList.contains("show")) closeReader();
+    else closeModal();
+  }else if($("#reader").classList.contains("show")){
+    if(e.key==="ArrowLeft") rdStep(-1);
+    if(e.key==="ArrowRight") rdStep(1);
+  }
+});
 
 
 /* KB_AUDIT_START */
